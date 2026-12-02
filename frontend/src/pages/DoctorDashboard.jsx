@@ -1,0 +1,233 @@
+import { useState, useEffect } from 'react';
+import { Routes, Route } from 'react-router-dom';
+import DashboardLayout from '../layouts/DashboardLayout';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { LayoutDashboard, Calendar, Users, Clock, CheckCircle, XCircle } from 'lucide-react';
+
+const menuItems = [
+  { label: 'Overview', path: '/doctor', icon: LayoutDashboard },
+  { label: 'Appointments', path: '/doctor/appointments', icon: Calendar },
+  { label: 'My Patients', path: '/doctor/patients', icon: Users },
+  { label: 'Availability', path: '/doctor/availability', icon: Clock }
+];
+
+function DoctorOverview() {
+  const { user } = useAuth();
+  const [appointments, setAppointments] = useState([]);
+  const { addToast } = useToast();
+
+  const load = () => api.get('/appointments').then((r) => setAppointments(r.data.appointments || []));
+  useEffect(() => { load(); }, []);
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todays = appointments.filter((a) => a.appointment_date === todayStr);
+  const pending = appointments.filter((a) => a.status === 'Pending');
+  const completed = appointments.filter((a) => a.status === 'Completed');
+
+  const updateStatus = async (id, status) => {
+    await api.put(`/appointments/${id}/status`, { status });
+    addToast(`Appointment marked ${status}`, 'success');
+    load();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+        <h2 className="text-xl font-bold text-[#6B3FA0] dark:text-sky-300">Welcome, {user?.full_name}</h2>
+        <p className="text-xs text-slate-500 mt-1">{user?.doctor?.specialization} • Consultation Fee: ${user?.doctor?.consultation_fee}</p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: "Today's Schedule", val: todays.length },
+          { label: 'Total Appointments', val: appointments.length },
+          { label: 'Pending Requests', val: pending.length },
+          { label: 'Completed', val: completed.length }
+        ].map((c) => (
+          <div key={c.label} className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+            <p className="text-xs text-slate-500">{c.label}</p>
+            <p className="text-2xl font-bold text-[#6B3FA0] dark:text-sky-300 mt-1">{c.val}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+        <h3 className="font-semibold text-sm mb-4">Pending & Today&apos;s Appointments</h3>
+        <div className="space-y-3">
+          {appointments.filter((a) => a.status === 'Pending' || a.appointment_date === todayStr).slice(0, 8).map((a) => (
+            <div key={a.id} className="p-4 rounded-xl bg-[#F8F7FF] dark:bg-slate-800/60 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold text-sm">{a.patient_name} <span className="text-xs font-mono text-slate-400">({a.appointment_code})</span></p>
+                <p className="text-xs text-slate-500">{a.appointment_date} at {a.appointment_time} • {a.consultation_type} • {a.reason}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {a.status === 'Pending' && (
+                  <>
+                    <button onClick={() => updateStatus(a.id, 'Confirmed')} className="px-3 py-1.5 bg-[#8E44AD] text-white rounded-lg text-xs font-semibold flex items-center gap-1">
+                      <CheckCircle className="w-3.5 h-3.5" /> Accept
+                    </button>
+                    <button onClick={() => updateStatus(a.id, 'Cancelled')} className="px-3 py-1.5 bg-rose-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1">
+                      <XCircle className="w-3.5 h-3.5" /> Reject
+                    </button>
+                  </>
+                )}
+                {a.status === 'Confirmed' && (
+                  <button onClick={() => updateStatus(a.id, 'Completed')} className="px-3 py-1.5 bg-[#6B3FA0] text-white rounded-lg text-xs font-semibold">
+                    Mark Completed
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+          {appointments.length === 0 && <p className="text-sm text-slate-500">No appointments assigned yet.</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DoctorAppointments() {
+  const [appointments, setAppointments] = useState([]);
+  const { addToast } = useToast();
+  const load = () => api.get('/appointments').then((r) => setAppointments(r.data.appointments || []));
+  useEffect(() => { load(); }, []);
+
+  const updateStatus = async (id, status) => {
+    await api.put(`/appointments/${id}/status`, { status });
+    addToast(`Appointment ${status}`, 'success');
+    load();
+  };
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
+      <table className="w-full text-sm text-left">
+        <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500">
+          <tr>
+            <th className="p-3.5">Code</th>
+            <th className="p-3.5">Patient</th>
+            <th className="p-3.5">Date & Time</th>
+            <th className="p-3.5">Reason</th>
+            <th className="p-3.5">Status</th>
+            <th className="p-3.5">Action</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          {appointments.map((a) => (
+            <tr key={a.id}>
+              <td className="p-3.5 font-mono text-xs">{a.appointment_code}</td>
+              <td className="p-3.5 font-medium">{a.patient_name}</td>
+              <td className="p-3.5">{a.appointment_date} • {a.appointment_time}</td>
+              <td className="p-3.5 text-xs text-slate-500">{a.reason}</td>
+              <td className="p-3.5"><span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">{a.status}</span></td>
+              <td className="p-3.5 space-x-2">
+                {a.status === 'Pending' && <button onClick={() => updateStatus(a.id, 'Confirmed')} className="text-xs text-[#8E44AD] font-semibold">Confirm</button>}
+                {a.status === 'Confirmed' && <button onClick={() => updateStatus(a.id, 'Completed')} className="text-xs text-[#6B3FA0] font-semibold">Complete</button>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function DoctorPatients() {
+  const [patients, setPatients] = useState([]);
+  useEffect(() => { api.get('/patients').then((r) => setPatients(r.data.patients || [])); }, []);
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
+      <table className="w-full text-sm text-left">
+        <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500">
+          <tr>
+            <th className="p-3.5">Patient</th>
+            <th className="p-3.5">Phone</th>
+            <th className="p-3.5">Gender</th>
+            <th className="p-3.5">Visits</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          {patients.map((p) => (
+            <tr key={p.id}>
+              <td className="p-3.5 font-medium">{p.full_name}</td>
+              <td className="p-3.5">{p.phone || '-'}</td>
+              <td className="p-3.5">{p.gender || '-'}</td>
+              <td className="p-3.5 font-semibold">{p.total_appointments}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function DoctorAvailability() {
+  const { user } = useAuth();
+  const { addToast } = useToast();
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const [selectedDays, setSelectedDays] = useState(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+  const [startTime, setStartTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('17:00');
+
+  const toggleDay = (d) => {
+    setSelectedDays((prev) => prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]);
+  };
+
+  const save = async () => {
+    const availability = selectedDays.map((day) => ({
+      day_of_week: day,
+      start_time: startTime,
+      end_time: endTime,
+      slot_duration_minutes: 30
+    }));
+    await api.put(`/doctors/${user.doctor.id}/availability`, { availability });
+    addToast('Availability schedule updated!', 'success');
+  };
+
+  return (
+    <div className="max-w-xl bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-5">
+      <h2 className="font-bold text-lg">Manage Consultation Availability</h2>
+      <div className="flex flex-wrap gap-2">
+        {days.map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => toggleDay(d)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border ${
+              selectedDays.includes(d) ? 'bg-[#6B3FA0] text-white border-[#6B3FA0]' : 'bg-white dark:bg-slate-800 border-slate-200'
+            }`}
+          >
+            {d}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-semibold mb-1">Start Time</label>
+          <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1">End Time</label>
+          <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm" />
+        </div>
+      </div>
+      <button onClick={save} className="px-5 py-2.5 bg-[#8E44AD] text-white rounded-xl text-sm font-semibold">
+        Save Availability
+      </button>
+    </div>
+  );
+}
+
+export default function DoctorDashboard() {
+  return (
+    <DashboardLayout menuItems={menuItems} title="Doctor Portal">
+      <Routes>
+        <Route path="/" element={<DoctorOverview />} />
+        <Route path="/appointments" element={<DoctorAppointments />} />
+        <Route path="/patients" element={<DoctorPatients />} />
+        <Route path="/availability" element={<DoctorAvailability />} />
+      </Routes>
+    </DashboardLayout>
+  );
+}

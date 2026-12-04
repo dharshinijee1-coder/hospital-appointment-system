@@ -15,6 +15,7 @@ import {
   updateAdminSettings,
 } from '../services/adminService';
 import { useToast } from '../context/ToastContext';
+import ConfirmDialog from '../components/ConfirmDialog';
 import {
   LayoutDashboard, Users, UserCog, Calendar, Building2,
   Receipt, BarChart3, Settings, Activity, Plus
@@ -273,6 +274,7 @@ function AdminPatients() {
 
 function AdminAppointments() {
   const [appointments, setAppointments] = useState([]);
+  const [pendingAction, setPendingAction] = useState(null);
   const { addToast } = useToast();
   const load = () => getAppointments().then(setAppointments);
   useEffect(() => { load(); }, []);
@@ -313,14 +315,30 @@ function AdminAppointments() {
                   }`}>{a.status}</span>
                 </td>
                 <td className="p-3.5 space-x-2">
-                  {a.status === 'Pending' && <button onClick={() => updateStatus(a.id, 'Confirmed')} className="text-xs text-sky-600 font-semibold hover:underline">Confirm</button>}
-                  {a.status !== 'Completed' && a.status !== 'Cancelled' && <button onClick={() => updateStatus(a.id, 'Cancelled')} className="text-xs text-rose-600 font-semibold hover:underline">Cancel</button>}
+                  {a.status === 'Pending' && <button onClick={() => setPendingAction({ appointment: a, status: 'Confirmed' })} className="text-xs text-sky-600 font-semibold hover:underline">Confirm</button>}
+                  {a.status !== 'Completed' && a.status !== 'Cancelled' && <button onClick={() => setPendingAction({ appointment: a, status: 'Cancelled' })} className="text-xs text-rose-600 font-semibold hover:underline">Cancel</button>}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={pendingAction?.status === 'Cancelled' ? 'Cancel Appointment' : 'Confirm Appointment'}
+        message={
+          pendingAction
+            ? `${pendingAction.status === 'Cancelled' ? 'Are you sure you want to cancel' : 'Confirm'} appointment for ${pendingAction.appointment.patient_name} with ${pendingAction.appointment.doctor_name} on ${pendingAction.appointment.appointment_date} at ${pendingAction.appointment.appointment_time}?`
+            : ''
+        }
+        confirmText={pendingAction?.status === 'Cancelled' ? 'Yes, Cancel' : 'Confirm'}
+        onConfirm={async () => {
+          const action = pendingAction;
+          setPendingAction(null);
+          if (action) await updateStatus(action.appointment.id, action.status);
+        }}
+        onCancel={() => setPendingAction(null)}
+      />
     </div>
   );
 }

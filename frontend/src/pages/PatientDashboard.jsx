@@ -15,6 +15,7 @@ import {
 } from '../services/patientService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   LayoutDashboard, CalendarPlus, Calendar, Search, Receipt, User, CheckCircle2, Printer
@@ -101,6 +102,7 @@ function BookAppointment() {
   const [reason, setReason] = useState('');
   const [consultationType, setConsultationType] = useState('In-Person');
   const [confirmedAppt, setConfirmedAppt] = useState(null);
+  const [confirmBookingOpen, setConfirmBookingOpen] = useState(false);
   const { addToast } = useToast();
 
   useEffect(() => {
@@ -289,12 +291,23 @@ function BookAppointment() {
           </div>
           <div className="flex gap-3">
             <button onClick={() => setStep(5)} className="px-4 py-2 rounded-xl border text-sm">Back</button>
-            <button onClick={handleConfirm} className="px-6 py-2.5 rounded-xl bg-[#8E44AD] text-white text-sm font-semibold">
+            <button onClick={() => setConfirmBookingOpen(true)} className="px-6 py-2.5 rounded-xl bg-[#8E44AD] text-white text-sm font-semibold">
               Confirm Appointment
             </button>
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmBookingOpen}
+        title="Confirm Appointment"
+        message={`Book appointment with ${selectedDoc?.full_name || 'selected doctor'} on ${date} at ${time}?`}
+        confirmText="Confirm Appointment"
+        onConfirm={() => {
+          setConfirmBookingOpen(false);
+          handleConfirm();
+        }}
+        onCancel={() => setConfirmBookingOpen(false)}
+      />
     </div>
   );
 }

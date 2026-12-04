@@ -10,6 +10,7 @@ import {
 } from '../services/doctorService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { LayoutDashboard, Calendar, Users, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 const menuItems = [
@@ -22,6 +23,7 @@ const menuItems = [
 function DoctorOverview() {
   const { user } = useAuth();
   const [appointments, setAppointments] = useState([]);
+  const [confirmTarget, setConfirmTarget] = useState(null);
   const { addToast } = useToast();
 
   const load = () => getAppointments().then(setAppointments);
@@ -71,7 +73,7 @@ function DoctorOverview() {
               <div className="flex items-center gap-2">
                 {a.status === 'Pending' && (
                   <>
-                    <button onClick={() => updateStatus(a.id, 'Confirmed')} className="px-3 py-1.5 bg-[#8E44AD] text-white rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <button onClick={() => setConfirmTarget(a)} className="px-3 py-1.5 bg-[#8E44AD] text-white rounded-lg text-xs font-semibold flex items-center gap-1">
                       <CheckCircle className="w-3.5 h-3.5" /> Accept
                     </button>
                     <button onClick={() => updateStatus(a.id, 'Cancelled')} className="px-3 py-1.5 bg-rose-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1">
@@ -90,12 +92,25 @@ function DoctorOverview() {
           {appointments.length === 0 && <p className="text-sm text-slate-500">No appointments assigned yet.</p>}
         </div>
       </div>
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        title="Confirm Appointment"
+        message={confirmTarget ? `Accept and confirm appointment with ${confirmTarget.patient_name} on ${confirmTarget.appointment_date} at ${confirmTarget.appointment_time}?` : ''}
+        confirmText="Accept & Confirm"
+        onConfirm={async () => {
+          const target = confirmTarget;
+          setConfirmTarget(null);
+          if (target) await updateStatus(target.id, 'Confirmed');
+        }}
+        onCancel={() => setConfirmTarget(null)}
+      />
     </div>
   );
 }
 
 function DoctorAppointments() {
   const [appointments, setAppointments] = useState([]);
+  const [confirmTarget, setConfirmTarget] = useState(null);
   const { addToast } = useToast();
   const load = () => getAppointments().then(setAppointments);
   useEffect(() => { load(); }, []);
@@ -128,13 +143,25 @@ function DoctorAppointments() {
               <td className="p-3.5 text-xs text-slate-500">{a.reason}</td>
               <td className="p-3.5"><span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">{a.status}</span></td>
               <td className="p-3.5 space-x-2">
-                {a.status === 'Pending' && <button onClick={() => updateStatus(a.id, 'Confirmed')} className="text-xs text-[#8E44AD] font-semibold">Confirm</button>}
+                {a.status === 'Pending' && <button onClick={() => setConfirmTarget(a)} className="text-xs text-[#8E44AD] font-semibold">Confirm</button>}
                 {a.status === 'Confirmed' && <button onClick={() => updateStatus(a.id, 'Completed')} className="text-xs text-[#6B3FA0] font-semibold">Complete</button>}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <ConfirmDialog
+        open={Boolean(confirmTarget)}
+        title="Confirm Appointment"
+        message={confirmTarget ? `Confirm appointment with ${confirmTarget.patient_name} on ${confirmTarget.appointment_date} at ${confirmTarget.appointment_time}?` : ''}
+        confirmText="Confirm"
+        onConfirm={async () => {
+          const target = confirmTarget;
+          setConfirmTarget(null);
+          if (target) await updateStatus(target.id, 'Confirmed');
+        }}
+        onCancel={() => setConfirmTarget(null)}
+      />
     </div>
   );
 }

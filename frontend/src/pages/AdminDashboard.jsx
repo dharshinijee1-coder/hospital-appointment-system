@@ -1,7 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
 import DashboardLayout from '../layouts/DashboardLayout';
-import api from '../services/api';
+import {
+  getAdminStats,
+  getDoctors,
+  getDepartments,
+  createDoctor,
+  getPatients,
+  getAppointments,
+  updateAppointmentStatus,
+  getInvoices,
+  getAdminLogs,
+  getAdminSettings,
+  updateAdminSettings,
+} from '../services/adminService';
 import { useToast } from '../context/ToastContext';
 import {
   LayoutDashboard, Users, UserCog, Calendar, Building2,
@@ -29,7 +41,7 @@ function AdminOverview() {
   const [data, setData] = useState(null);
 
   useEffect(() => {
-    api.get('/admin/stats').then((res) => setData(res.data)).catch(() => {});
+    getAdminStats().then(setData).catch(() => {});
   }, []);
 
   if (!data) {
@@ -130,15 +142,15 @@ function AdminDoctors() {
   const { addToast } = useToast();
 
   const load = () => {
-    api.get('/doctors').then((r) => setDoctors(r.data.doctors || []));
-    api.get('/departments').then((r) => setDepartments(r.data.departments || []));
+    getDoctors().then(setDoctors);
+    getDepartments().then(setDepartments);
   };
   useEffect(() => { load(); }, []);
 
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      await api.post('/doctors', form);
+      await createDoctor(form);
       addToast('Doctor added successfully', 'success');
       setShowModal(false);
       load();
@@ -215,7 +227,7 @@ function AdminPatients() {
   const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState('');
   useEffect(() => {
-    api.get('/patients').then((r) => setPatients(r.data.patients || []));
+    getPatients().then(setPatients);
   }, []);
 
   const filtered = patients.filter((p) => p.full_name.toLowerCase().includes(search.toLowerCase()) || p.email.toLowerCase().includes(search.toLowerCase()));
@@ -262,11 +274,11 @@ function AdminPatients() {
 function AdminAppointments() {
   const [appointments, setAppointments] = useState([]);
   const { addToast } = useToast();
-  const load = () => api.get('/appointments').then((r) => setAppointments(r.data.appointments || []));
+  const load = () => getAppointments().then(setAppointments);
   useEffect(() => { load(); }, []);
 
   const updateStatus = async (id, status) => {
-    await api.put(`/appointments/${id}/status`, { status });
+    await updateAppointmentStatus(id, status);
     addToast(`Appointment ${status}`, 'success');
     load();
   };
@@ -315,7 +327,7 @@ function AdminAppointments() {
 
 function AdminDepartments() {
   const [departments, setDepartments] = useState([]);
-  useEffect(() => { api.get('/departments').then((r) => setDepartments(r.data.departments || [])); }, []);
+  useEffect(() => { getDepartments().then(setDepartments); }, []);
   return (
     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {departments.map((d) => (
@@ -331,7 +343,7 @@ function AdminDepartments() {
 
 function AdminBilling() {
   const [invoices, setInvoices] = useState([]);
-  useEffect(() => { api.get('/billing').then((r) => setInvoices(r.data.invoices || [])); }, []);
+  useEffect(() => { getInvoices().then(setInvoices); }, []);
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
       <table className="w-full text-sm text-left">
@@ -367,7 +379,7 @@ function AdminBilling() {
 
 function AdminReports() {
   const [data, setData] = useState(null);
-  useEffect(() => { api.get('/admin/stats').then((r) => setData(r.data)); }, []);
+  useEffect(() => { getAdminStats().then(setData); }, []);
 
   const exportCSV = () => {
     if (!data) return;
@@ -411,7 +423,7 @@ function AdminReports() {
 
 function AdminLogs() {
   const [logs, setLogs] = useState([]);
-  useEffect(() => { api.get('/admin/logs').then((r) => setLogs(r.data.logs || [])); }, []);
+  useEffect(() => { getAdminLogs().then(setLogs); }, []);
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
       <table className="w-full text-sm text-left">
@@ -441,10 +453,10 @@ function AdminLogs() {
 function AdminSettings() {
   const [settings, setSettings] = useState({ hospital_name: '', emergency_phone: '', support_email: '' });
   const { addToast } = useToast();
-  useEffect(() => { api.get('/admin/settings').then((r) => setSettings(r.data.settings || {})); }, []);
+  useEffect(() => { getAdminSettings().then(setSettings); }, []);
   const save = async (e) => {
     e.preventDefault();
-    await api.put('/admin/settings', settings);
+    await updateAdminSettings(settings);
     addToast('Settings saved', 'success');
   };
   return (

@@ -18,6 +18,8 @@ function initSchema() {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL CHECK(role IN ('admin', 'doctor', 'patient')),
       phone TEXT,
+      security_question TEXT,
+      security_answer TEXT,
       avatar_url TEXT,
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -135,6 +137,9 @@ function initSchema() {
       value TEXT NOT NULL
     );
   `);
+
+  try { db.exec('ALTER TABLE users ADD COLUMN security_question TEXT'); } catch {}
+  try { db.exec('ALTER TABLE users ADD COLUMN security_answer TEXT'); } catch {}
 }
 
 initSchema();

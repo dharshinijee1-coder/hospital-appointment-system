@@ -1,7 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import DashboardLayout from '../layouts/DashboardLayout';
-import api from '../services/api';
+import {
+  getAppointments,
+  updateAppointmentStatus,
+  getPatients,
+  getDoctorAvailability,
+  updateDoctorAvailability,
+} from '../services/doctorService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { LayoutDashboard, Calendar, Users, Clock, CheckCircle, XCircle } from 'lucide-react';
@@ -18,7 +24,7 @@ function DoctorOverview() {
   const [appointments, setAppointments] = useState([]);
   const { addToast } = useToast();
 
-  const load = () => api.get('/appointments').then((r) => setAppointments(r.data.appointments || []));
+  const load = () => getAppointments().then(setAppointments);
   useEffect(() => { load(); }, []);
 
   const todayStr = new Date().toISOString().split('T')[0];
@@ -27,7 +33,7 @@ function DoctorOverview() {
   const completed = appointments.filter((a) => a.status === 'Completed');
 
   const updateStatus = async (id, status) => {
-    await api.put(`/appointments/${id}/status`, { status });
+    await updateAppointmentStatus(id, status);
     addToast(`Appointment marked ${status}`, 'success');
     load();
   };
@@ -91,11 +97,11 @@ function DoctorOverview() {
 function DoctorAppointments() {
   const [appointments, setAppointments] = useState([]);
   const { addToast } = useToast();
-  const load = () => api.get('/appointments').then((r) => setAppointments(r.data.appointments || []));
+  const load = () => getAppointments().then(setAppointments);
   useEffect(() => { load(); }, []);
 
   const updateStatus = async (id, status) => {
-    await api.put(`/appointments/${id}/status`, { status });
+    await updateAppointmentStatus(id, status);
     addToast(`Appointment ${status}`, 'success');
     load();
   };
@@ -135,7 +141,7 @@ function DoctorAppointments() {
 
 function DoctorPatients() {
   const [patients, setPatients] = useState([]);
-  useEffect(() => { api.get('/patients').then((r) => setPatients(r.data.patients || [])); }, []);
+  useEffect(() => { getPatients().then(setPatients); }, []);
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
       <table className="w-full text-sm text-left">
@@ -165,24 +171,56 @@ function DoctorPatients() {
 function DoctorAvailability() {
   const { user } = useAuth();
   const { addToast } = useToast();
-  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const [selectedDays, setSelectedDays] = useState(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('17:00');
+  const [slotDuration, setSlotDuration] = useState(30);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!user?.doctor?.id) return;
+    getDoctorAvailability(user.doctor.id)
+      .then((slots) => {
+        if (slots.length > 0) {
+          const uniqueDays = [...new Set(slots.map((s) => s.day_of_week))];
+          setSelectedDays(uniqueDays);
+          setStartTime(slots[0].start_time || '09:00');
+          setEndTime(slots[slots.length - 1].end_time || '17:00');
+          setSlotDuration(slots[0].slot_duration_minutes || 30);
+        }
+      })
+      .catch(() => {});
+  }, [user?.doctor?.id]);
 
   const toggleDay = (d) => {
     setSelectedDays((prev) => prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]);
   };
 
   const save = async () => {
-    const availability = selectedDays.map((day) => ({
-      day_of_week: day,
-      start_time: startTime,
-      end_time: endTime,
-      slot_duration_minutes: 30
-    }));
-    await api.put(`/doctors/${user.doctor.id}/availability`, { availability });
-    addToast('Availability schedule updated!', 'success');
+    if (selectedDays.length === 0) {
+      addToast('Please select at least one available day.', 'error');
+      return;
+    }
+    if (startTime >= endTime) {
+      addToast('End time must be after start time.', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      const availability = selectedDays.map((day) => ({
+        day_of_week: day,
+        start_time: startTime,
+        end_time: endTime,
+        slot_duration_minutes: Number(slotDuration)
+      }));
+      await updateDoctorAvailability(user.doctor.id, availability);
+      addToast('Availability schedule updated!', 'success');
+    } catch (err) {
+      addToast(err.response?.data?.error || 'Failed to update availability', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -194,26 +232,44 @@ function DoctorAvailability() {
             key={d}
             type="button"
             onClick={() => toggleDay(d)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border ${
-              selectedDays.includes(d) ? 'bg-[#6B3FA0] text-white border-[#6B3FA0]' : 'bg-white dark:bg-slate-800 border-slate-200'
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${
+              selectedDays.includes(d) ? 'bg-[#6B3FA0] text-white border-[#6B3FA0]' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'
             }`}
           >
             {d}
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label className="block text-xs font-semibold mb-1">Start Time</label>
-          <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm" />
+          <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 text-sm" />
         </div>
         <div>
           <label className="block text-xs font-semibold mb-1">End Time</label>
-          <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border text-sm" />
+          <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold mb-1">Slot Duration</label>
+          <select
+            value={slotDuration}
+            onChange={(e) => setSlotDuration(Number(e.target.value))}
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 text-sm"
+          >
+            <option value={15}>15 mins</option>
+            <option value={20}>20 mins</option>
+            <option value={30}>30 mins</option>
+            <option value={45}>45 mins</option>
+            <option value={60}>60 mins</option>
+          </select>
         </div>
       </div>
-      <button onClick={save} className="px-5 py-2.5 bg-[#8E44AD] text-white rounded-xl text-sm font-semibold">
-        Save Availability
+      <button
+        onClick={save}
+        disabled={saving}
+        className="px-5 py-2.5 bg-[#8E44AD] hover:bg-[#6B3FA0] text-white rounded-xl text-sm font-semibold transition disabled:opacity-60"
+      >
+        {saving ? 'Saving...' : 'Save Availability'}
       </button>
     </div>
   );

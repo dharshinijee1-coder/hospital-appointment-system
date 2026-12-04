@@ -1,7 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import DashboardLayout from '../layouts/DashboardLayout';
-import api from '../services/api';
+import {
+  getAppointments,
+  getDepartments,
+  getDoctorsByDepartment,
+  getDoctorSlots,
+  createAppointment,
+  cancelAppointment,
+  searchDoctors,
+  getInvoices,
+  payInvoice,
+  updateProfile,
+} from '../services/patientService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { QRCodeSVG } from 'qrcode.react';
@@ -21,7 +32,7 @@ const menuItems = [
 function PatientOverview() {
   const { user } = useAuth();
   const [appointments, setAppointments] = useState([]);
-  useEffect(() => { api.get('/appointments').then((r) => setAppointments(r.data.appointments || [])); }, []);
+  useEffect(() => { getAppointments().then(setAppointments); }, []);
 
   const upcoming = appointments.filter((a) => a.status === 'Pending' || a.status === 'Confirmed');
   const past = appointments.filter((a) => a.status === 'Completed' || a.status === 'Cancelled');
@@ -76,12 +87,15 @@ function PatientOverview() {
 }
 
 function BookAppointment() {
-  const [step, setStep] = useState(1);
+  const preselectedDoctor = useLocation().state?.doctor || null;
+  const [step, setStep] = useState(preselectedDoctor ? 3 : 1);
   const [departments, setDepartments] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [slots, setSlots] = useState([]);
-  const [selectedDept, setSelectedDept] = useState(null);
-  const [selectedDoc, setSelectedDoc] = useState(null);
+  const [selectedDept, setSelectedDept] = useState(
+    preselectedDoctor ? { id: preselectedDoctor.department_id, name: preselectedDoctor.department_name } : null
+  );
+  const [selectedDoc, setSelectedDoc] = useState(preselectedDoctor);
   const [date, setDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [time, setTime] = useState('');
   const [reason, setReason] = useState('');
@@ -90,24 +104,24 @@ function BookAppointment() {
   const { addToast } = useToast();
 
   useEffect(() => {
-    api.get('/departments').then((r) => setDepartments(r.data.departments || []));
+    getDepartments().then(setDepartments);
   }, []);
 
   useEffect(() => {
     if (selectedDept) {
-      api.get(`/doctors?departmentId=${selectedDept.id}&availableOnly=true`).then((r) => setDoctors(r.data.doctors || []));
+      getDoctorsByDepartment(selectedDept.id).then(setDoctors);
     }
   }, [selectedDept]);
 
   useEffect(() => {
     if (selectedDoc && date) {
-      api.get(`/doctors/${selectedDoc.id}/slots?date=${date}`).then((r) => setSlots(r.data.slots || []));
+      getDoctorSlots(selectedDoc.id, date).then(setSlots);
     }
   }, [selectedDoc, date]);
 
   const handleConfirm = async () => {
     try {
-      const res = await api.post('/appointments', {
+      const res = await createAppointment({
         doctor_id: selectedDoc.id,
         department_id: selectedDept.id,
         appointment_date: date,
@@ -115,11 +129,14 @@ function BookAppointment() {
         reason,
         consultation_type: consultationType
       });
-      setConfirmedAppt(res.data.appointment);
+      setConfirmedAppt(res.appointment);
       addToast('Appointment booked successfully!', 'success');
       setStep(7);
     } catch (err) {
       addToast(err.response?.data?.error || 'Booking failed', 'error');
+      if (selectedDoc && date) {
+        getDoctorSlots(selectedDoc.id, date).then(setSlots);
+      }
     }
   };
 
@@ -285,11 +302,11 @@ function BookAppointment() {
 function PatientAppointments() {
   const [appointments, setAppointments] = useState([]);
   const { addToast } = useToast();
-  const load = () => api.get('/appointments').then((r) => setAppointments(r.data.appointments || []));
+  const load = () => getAppointments().then(setAppointments);
   useEffect(() => { load(); }, []);
 
   const cancelAppt = async (id) => {
-    await api.put(`/appointments/${id}/status`, { status: 'Cancelled' });
+    await cancelAppointment(id);
     addToast('Appointment cancelled', 'info');
     load();
   };
@@ -330,7 +347,7 @@ function FindDoctors() {
   const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState('');
   useEffect(() => {
-    api.get(`/doctors?search=${encodeURIComponent(search)}`).then((r) => setDoctors(r.data.doctors || []));
+    searchDoctors(search).then(setDoctors);
   }, [search]);
 
   return (
@@ -349,7 +366,7 @@ function FindDoctors() {
             <p className="text-xs text-slate-500 mt-2">{d.qualifications} • {d.experience_years} yrs exp</p>
             <div className="mt-4 flex items-center justify-between">
               <span className="font-bold text-sm">${d.consultation_fee}</span>
-              <Link to="/patient/book" className="text-xs font-semibold text-[#6B3FA0] hover:underline">Book Now →</Link>
+              <Link to="/patient/book" state={{ doctor: d }} className="text-xs font-semibold text-[#6B3FA0] hover:underline">Book Now →</Link>
             </div>
           </div>
         ))}
@@ -360,21 +377,21 @@ function FindDoctors() {
 
 function PatientBilling() {
   const [invoices, setInvoices] = useState([]);
+  const [payingInvoice, setPayingInvoice] = useState(null);
   const { addToast } = useToast();
-  const load = () => api.get('/billing').then((r) => setInvoices(r.data.invoices || []));
+  const load = () => getInvoices().then(setInvoices);
   useEffect(() => { load(); }, []);
 
-  const paySimulated = async (id) => {
-    await api.post(`/billing/${id}/pay`);
-    addToast('Simulated payment recorded (Demo)', 'success');
+  const handleConfirmPayment = async () => {
+    if (!payingInvoice) return;
+    await payInvoice(payingInvoice.id);
+    addToast('Payment completed successfully!', 'success');
+    setPayingInvoice(null);
     load();
   };
 
   return (
     <div className="space-y-3">
-      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-        <strong>Demo Notice:</strong> Payments use a simulated academic demonstration flow. No real financial transaction occurs.
-      </div>
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-x-auto">
         <table className="w-full text-sm text-left">
           <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500">
@@ -395,8 +412,8 @@ function PatientBilling() {
                 <td className="p-3.5">{inv.payment_status}</td>
                 <td className="p-3.5">
                   {inv.payment_status === 'Pending' && (
-                    <button onClick={() => paySimulated(inv.id)} className="px-3 py-1 bg-[#8E44AD] text-white rounded-lg text-xs font-semibold">
-                      Pay (Simulated)
+                    <button onClick={() => setPayingInvoice(inv)} className="px-3 py-1 bg-[#8E44AD] text-white rounded-lg text-xs font-semibold hover:bg-[#7D3C98]">
+                      Pay Now
                     </button>
                   )}
                 </td>
@@ -405,6 +422,41 @@ function PatientBilling() {
           </tbody>
         </table>
       </div>
+
+      {payingInvoice && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 max-w-sm w-full text-center space-y-4 shadow-xl">
+            <h3 className="text-lg font-bold text-[#6B3FA0]">Scan QR to Pay</h3>
+            <p className="text-xs text-slate-500">
+              Invoice <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">{payingInvoice.invoice_number}</span> • {payingInvoice.doctor_name}
+            </p>
+            <div className="flex justify-center p-4 bg-white rounded-2xl border border-slate-200 inline-block mx-auto">
+              <QRCodeSVG
+                value={`upi://pay?pa=smartcare@upi&pn=SmartCare%20Hospital&am=${payingInvoice.amount}&cu=INR&tn=${encodeURIComponent(payingInvoice.invoice_number)}`}
+                size={180}
+              />
+            </div>
+            <p className="text-xl font-bold text-slate-800 dark:text-white">${payingInvoice.amount}</p>
+            <p className="text-xs text-slate-500">Scan with any UPI app (GPay, PhonePe, Paytm)</p>
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPayingInvoice(null)}
+                className="flex-1 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmPayment}
+                className="flex-1 py-2 rounded-xl bg-[#6B3FA0] text-white text-xs font-semibold hover:bg-[#5B328A]"
+              >
+                Confirm Payment
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -421,7 +473,7 @@ function PatientProfile() {
 
   const save = async (e) => {
     e.preventDefault();
-    await api.put('/auth/profile', form);
+    await updateProfile(form);
     await refreshUser();
     addToast('Profile updated', 'success');
   };

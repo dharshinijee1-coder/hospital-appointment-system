@@ -16,6 +16,10 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/about" element={<LandingPage />} />
+            <Route path="/departments" element={<LandingPage />} />
+            <Route path="/doctors" element={<LandingPage />} />
+            <Route path="/faq" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
 

@@ -235,7 +235,7 @@ export default function LandingPage() {
                   <p className="text-xs text-slate-600 mt-3">{doc.qualifications} • {doc.experience_years} yrs exp</p>
                 </div>
                 <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between">
-                  <span className="text-sm font-bold text-[#6B3FA0]">${doc.consultation_fee}</span>
+                  <span className="text-sm font-bold text-[#6B3FA0]">₹{doc.consultation_fee}</span>
                   {doc.avg_rating ? (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600">
                       <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {doc.avg_rating} ({doc.review_count})

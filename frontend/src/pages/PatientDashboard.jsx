@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { formatDate } from '../utils/format';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   LayoutDashboard, CalendarPlus, Calendar, Search, Receipt, User, CheckCircle2, Printer
@@ -75,7 +76,7 @@ function PatientOverview() {
               <div key={a.id} className="p-4 rounded-xl bg-[#F8F7FF] dark:bg-slate-800/60 flex flex-wrap justify-between items-center gap-3">
                 <div>
                   <p className="font-semibold text-sm">{a.doctor_name} <span className="text-xs text-[#8E44AD]">({a.department_name})</span></p>
-                  <p className="text-xs text-slate-500">{a.appointment_date} at {a.appointment_time} • {a.consultation_type}</p>
+                  <p className="text-xs text-slate-500">{formatDate(a.appointment_date)} at {a.appointment_time} • {a.consultation_type}</p>
                 </div>
                 <span className="px-3 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">{a.status}</span>
               </div>
@@ -151,7 +152,7 @@ function BookAppointment() {
         <div className="flex justify-center p-4 bg-white rounded-2xl border inline-block mx-auto">
           <QRCodeSVG value={`SMARTCARE:${confirmedAppt.appointment_code}:${confirmedAppt.appointment_date}:${confirmedAppt.appointment_time}`} size={140} />
         </div>
-        <p className="text-xs text-slate-500">{selectedDoc.full_name} • {confirmedAppt.appointment_date} at {confirmedAppt.appointment_time}</p>
+        <p className="text-xs text-slate-500">{selectedDoc.full_name} • {formatDate(confirmedAppt.appointment_date)} at {confirmedAppt.appointment_time}</p>
         <div className="flex justify-center gap-3 pt-2">
           <button onClick={() => window.print()} className="px-4 py-2 rounded-xl border text-sm font-semibold flex items-center gap-1.5">
             <Printer className="w-4 h-4" /> Print Receipt
@@ -201,7 +202,7 @@ function BookAppointment() {
               >
                 <p className="font-bold text-sm">{doc.full_name}</p>
                 <p className="text-xs text-[#8E44AD]">{doc.specialization}</p>
-                <p className="text-xs text-slate-500 mt-1">Fee: ${doc.consultation_fee} • {doc.experience_years} yrs exp</p>
+                <p className="text-xs text-slate-500 mt-1">Fee: ₹{doc.consultation_fee} • {doc.experience_years} yrs exp</p>
               </button>
             ))}
           </div>
@@ -284,10 +285,10 @@ function BookAppointment() {
           <div className="p-4 rounded-2xl bg-[#F8F7FF] dark:bg-slate-800 space-y-2 text-sm">
             <p><strong>Department:</strong> {selectedDept?.name}</p>
             <p><strong>Doctor:</strong> {selectedDoc?.full_name}</p>
-            <p><strong>Date & Time:</strong> {date} at {time}</p>
+            <p><strong>Date & Time:</strong> {formatDate(date)} at {time}</p>
             <p><strong>Type:</strong> {consultationType}</p>
             <p><strong>Reason:</strong> {reason}</p>
-            <p><strong>Consultation Fee:</strong> ${selectedDoc?.consultation_fee}</p>
+            <p><strong>Consultation Fee:</strong> ₹{selectedDoc?.consultation_fee}</p>
           </div>
           <div className="flex gap-3">
             <button onClick={() => setStep(5)} className="px-4 py-2 rounded-xl border text-sm">Back</button>
@@ -300,7 +301,7 @@ function BookAppointment() {
       <ConfirmDialog
         open={confirmBookingOpen}
         title="Confirm Appointment"
-        message={`Book appointment with ${selectedDoc?.full_name || 'selected doctor'} on ${date} at ${time}?`}
+        message={`Book appointment with ${selectedDoc?.full_name || 'selected doctor'} on ${formatDate(date)} at ${time}?`}
         confirmText="Confirm Appointment"
         onConfirm={() => {
           setConfirmBookingOpen(false);
@@ -341,7 +342,7 @@ function PatientAppointments() {
             <tr key={a.id}>
               <td className="p-3.5 font-mono text-xs">{a.appointment_code}</td>
               <td className="p-3.5 font-medium">{a.doctor_name}<div className="text-xs text-slate-400">{a.department_name}</div></td>
-              <td className="p-3.5">{a.appointment_date} • {a.appointment_time}</td>
+              <td className="p-3.5">{formatDate(a.appointment_date)} • {a.appointment_time}</td>
               <td className="p-3.5"><span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">{a.status}</span></td>
               <td className="p-3.5">
                 {(a.status === 'Pending' || a.status === 'Confirmed') && (
@@ -378,7 +379,7 @@ function FindDoctors() {
             <p className="text-xs text-[#8E44AD] font-semibold">{d.department_name} • {d.specialization}</p>
             <p className="text-xs text-slate-500 mt-2">{d.qualifications} • {d.experience_years} yrs exp</p>
             <div className="mt-4 flex items-center justify-between">
-              <span className="font-bold text-sm">${d.consultation_fee}</span>
+              <span className="font-bold text-sm">₹{d.consultation_fee}</span>
               <Link to="/patient/book" state={{ doctor: d }} className="text-xs font-semibold text-[#6B3FA0] hover:underline">Book Now →</Link>
             </div>
           </div>
@@ -421,7 +422,7 @@ function PatientBilling() {
               <tr key={inv.id}>
                 <td className="p-3.5 font-mono text-xs">{inv.invoice_number}</td>
                 <td className="p-3.5">{inv.doctor_name}</td>
-                <td className="p-3.5 font-semibold">${inv.amount}</td>
+                <td className="p-3.5 font-semibold">₹{inv.amount}</td>
                 <td className="p-3.5">{inv.payment_status}</td>
                 <td className="p-3.5">
                   {inv.payment_status === 'Pending' && (
@@ -449,7 +450,7 @@ function PatientBilling() {
                 size={180}
               />
             </div>
-            <p className="text-xl font-bold text-slate-800 dark:text-white">${payingInvoice.amount}</p>
+            <p className="text-xl font-bold text-slate-800 dark:text-white">₹{payingInvoice.amount}</p>
             <p className="text-xs text-slate-500">Scan with any UPI app (GPay, PhonePe, Paytm)</p>
             <div className="flex gap-2 pt-2">
               <button

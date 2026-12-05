@@ -20,6 +20,7 @@ import {
 } from '../services/adminService';
 import { useToast } from '../context/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { formatDate } from '../utils/format';
 import {
   LayoutDashboard, Users, UserCog, Calendar, Building2,
   Receipt, BarChart3, Settings, Activity, Plus
@@ -60,7 +61,7 @@ function AdminOverview() {
     { label: "Today's Appointments", value: kpis.todaysAppointments, color: 'text-sky-600' },
     { label: 'Pending Appointments', value: kpis.pendingAppointments, color: 'text-amber-600' },
     { label: 'Completed Appointments', value: kpis.completedAppointments, color: 'text-emerald-600' },
-    { label: 'Total Revenue (Paid)', value: `$${kpis.totalRevenue}`, color: 'text-[#6B3FA0]' }
+    { label: 'Total Revenue (Paid)', value: `₹${kpis.totalRevenue}`, color: 'text-[#6B3FA0]' }
   ];
 
   return (
@@ -128,7 +129,7 @@ function AdminOverview() {
                   <td className="py-2.5 font-medium">{p.full_name}</td>
                   <td className="py-2.5 text-slate-500">{p.email}</td>
                   <td className="py-2.5">{p.gender || '-'}</td>
-                  <td className="py-2.5 text-slate-500 text-xs">{p.created_at?.split(' ')[0]}</td>
+                  <td className="py-2.5 text-slate-500 text-xs">{formatDate(p.created_at)}</td>
                 </tr>
               ))}
             </tbody>
@@ -199,7 +200,7 @@ function AdminDoctors() {
                 <td className="p-3.5 font-medium">{d.full_name}<div className="text-xs text-slate-400">{d.email}</div></td>
                 <td className="p-3.5">{d.department_name}</td>
                 <td className="p-3.5">{d.specialization}</td>
-                <td className="p-3.5 font-semibold">${d.consultation_fee}</td>
+                <td className="p-3.5 font-semibold">₹{d.consultation_fee}</td>
                 <td className="p-3.5">
                   <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${d.is_available ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                     {d.is_available ? 'Available' : 'Unavailable'}
@@ -249,7 +250,7 @@ function AdminDoctors() {
               </select>
               <input required placeholder="Specialization" value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
               <input required placeholder="Qualifications (e.g., MD)" value={form.qualifications} onChange={(e) => setForm({ ...form, qualifications: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
-              <input type="number" placeholder="Consultation Fee ($)" value={form.consultation_fee} onChange={(e) => setForm({ ...form, consultation_fee: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
+              <input type="number" placeholder="Consultation Fee (₹)" value={form.consultation_fee} onChange={(e) => setForm({ ...form, consultation_fee: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl border text-sm">Cancel</button>
                 <button type="submit" className="px-4 py-2 rounded-xl bg-[#6B3FA0] text-white text-sm font-semibold">Save Doctor</button>
@@ -438,7 +439,7 @@ function AdminAppointments() {
                 <td className="p-3.5 font-mono text-xs font-semibold">{a.appointment_code}</td>
                 <td className="p-3.5">{a.patient_name}</td>
                 <td className="p-3.5">{a.doctor_name}<div className="text-xs text-slate-400">{a.department_name}</div></td>
-                <td className="p-3.5">{a.appointment_date} • {a.appointment_time}</td>
+                <td className="p-3.5">{formatDate(a.appointment_date)} • {a.appointment_time}</td>
                 <td className="p-3.5">
                   <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                     a.status === 'Confirmed' ? 'bg-sky-100 text-sky-700' :
@@ -460,7 +461,7 @@ function AdminAppointments() {
         title={pendingAction?.status === 'Cancelled' ? 'Cancel Appointment' : 'Confirm Appointment'}
         message={
           pendingAction
-            ? `${pendingAction.status === 'Cancelled' ? 'Are you sure you want to cancel' : 'Confirm'} appointment for ${pendingAction.appointment.patient_name} with ${pendingAction.appointment.doctor_name} on ${pendingAction.appointment.appointment_date} at ${pendingAction.appointment.appointment_time}?`
+            ? `${pendingAction.status === 'Cancelled' ? 'Are you sure you want to cancel' : 'Confirm'} appointment for ${pendingAction.appointment.patient_name} with ${pendingAction.appointment.doctor_name} on ${formatDate(pendingAction.appointment.appointment_date)} at ${pendingAction.appointment.appointment_time}?`
             : ''
         }
         confirmText={pendingAction?.status === 'Cancelled' ? 'Yes, Cancel' : 'Confirm'}
@@ -512,7 +513,7 @@ function AdminBilling() {
               <td className="p-3.5 font-mono text-xs font-semibold">{inv.invoice_number}</td>
               <td className="p-3.5">{inv.patient_name}</td>
               <td className="p-3.5">{inv.doctor_name}</td>
-              <td className="p-3.5 font-semibold">${inv.amount}</td>
+              <td className="p-3.5 font-semibold">₹{inv.amount}</td>
               <td className="p-3.5">
                 <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                   inv.payment_status === 'Paid' ? 'bg-emerald-100 text-emerald-700' :
@@ -559,9 +560,9 @@ function AdminReports() {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data.charts.dailyTrend}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-              <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+              <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={formatDate} />
               <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip />
+              <Tooltip labelFormatter={formatDate} />
               <Line type="monotone" dataKey="count" stroke="#8E44AD" strokeWidth={2.5} />
             </LineChart>
           </ResponsiveContainer>
@@ -588,7 +589,7 @@ function AdminLogs() {
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
           {logs.map((l) => (
             <tr key={l.id}>
-              <td className="p-3.5 text-xs text-slate-500">{l.created_at}</td>
+              <td className="p-3.5 text-xs text-slate-500">{formatDate(l.created_at)}</td>
               <td className="p-3.5">{l.full_name || 'System'}</td>
               <td className="p-3.5 font-mono text-xs font-semibold">{l.action}</td>
               <td className="p-3.5 text-xs text-slate-600">{l.details}</td>

@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { formatDate } from '../utils/format';
 import { LayoutDashboard, Calendar, Users, Clock, CheckCircle, XCircle } from 'lucide-react';
 
 const menuItems = [
@@ -44,7 +45,7 @@ function DoctorOverview() {
     <div className="space-y-6">
       <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800">
         <h2 className="text-xl font-bold text-[#6B3FA0] dark:text-sky-300">Welcome, {user?.full_name}</h2>
-        <p className="text-xs text-slate-500 mt-1">{user?.doctor?.specialization} • Consultation Fee: ${user?.doctor?.consultation_fee}</p>
+        <p className="text-xs text-slate-500 mt-1">{user?.doctor?.specialization} • Consultation Fee: ₹{user?.doctor?.consultation_fee}</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -68,7 +69,7 @@ function DoctorOverview() {
             <div key={a.id} className="p-4 rounded-xl bg-[#F8F7FF] dark:bg-slate-800/60 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-semibold text-sm">{a.patient_name} <span className="text-xs font-mono text-slate-400">({a.appointment_code})</span></p>
-                <p className="text-xs text-slate-500">{a.appointment_date} at {a.appointment_time} • {a.consultation_type} • {a.reason}</p>
+                <p className="text-xs text-slate-500">{formatDate(a.appointment_date)} at {a.appointment_time} • {a.consultation_type} • {a.reason}</p>
               </div>
               <div className="flex items-center gap-2">
                 {a.status === 'Pending' && (
@@ -95,7 +96,7 @@ function DoctorOverview() {
       <ConfirmDialog
         open={Boolean(confirmTarget)}
         title="Confirm Appointment"
-        message={confirmTarget ? `Accept and confirm appointment with ${confirmTarget.patient_name} on ${confirmTarget.appointment_date} at ${confirmTarget.appointment_time}?` : ''}
+        message={confirmTarget ? `Accept and confirm appointment with ${confirmTarget.patient_name} on ${formatDate(confirmTarget.appointment_date)} at ${confirmTarget.appointment_time}?` : ''}
         confirmText="Accept & Confirm"
         onConfirm={async () => {
           const target = confirmTarget;
@@ -139,7 +140,7 @@ function DoctorAppointments() {
             <tr key={a.id}>
               <td className="p-3.5 font-mono text-xs">{a.appointment_code}</td>
               <td className="p-3.5 font-medium">{a.patient_name}</td>
-              <td className="p-3.5">{a.appointment_date} • {a.appointment_time}</td>
+              <td className="p-3.5">{formatDate(a.appointment_date)} • {a.appointment_time}</td>
               <td className="p-3.5 text-xs text-slate-500">{a.reason}</td>
               <td className="p-3.5"><span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">{a.status}</span></td>
               <td className="p-3.5 space-x-2">
@@ -153,7 +154,7 @@ function DoctorAppointments() {
       <ConfirmDialog
         open={Boolean(confirmTarget)}
         title="Confirm Appointment"
-        message={confirmTarget ? `Confirm appointment with ${confirmTarget.patient_name} on ${confirmTarget.appointment_date} at ${confirmTarget.appointment_time}?` : ''}
+        message={confirmTarget ? `Confirm appointment with ${confirmTarget.patient_name} on ${formatDate(confirmTarget.appointment_date)} at ${confirmTarget.appointment_time}?` : ''}
         confirmText="Confirm"
         onConfirm={async () => {
           const target = confirmTarget;

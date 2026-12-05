@@ -33,4 +33,50 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'doctor'), (req, res)
   res.json({ patients });
 });
 
+router.put('/:id', authenticateToken, authorizeRoles('admin'), (req, res) => {
+  const patient = db.prepare('SELECT * FROM patients WHERE id = ?').get(req.params.id);
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
+
+  const { full_name, email, phone, gender, blood_group, date_of_birth, address, emergency_contact, medical_notes } = req.body;
+
+  if (full_name !== undefined || email !== undefined || phone !== undefined) {
+    db.prepare(`
+      UPDATE users
+      SET full_name = COALESCE(?, full_name),
+          email = COALESCE(?, email),
+          phone = COALESCE(?, phone)
+      WHERE id = ?
+    `).run(full_name ?? null, email ?? null, phone ?? null, patient.user_id);
+  }
+
+  db.prepare(`
+    UPDATE patients
+    SET gender = COALESCE(?, gender),
+        blood_group = COALESCE(?, blood_group),
+        date_of_birth = COALESCE(?, date_of_birth),
+        address = COALESCE(?, address),
+        emergency_contact = COALESCE(?, emergency_contact),
+        medical_notes = COALESCE(?, medical_notes)
+    WHERE id = ?
+  `).run(
+    gender ?? null,
+    blood_group ?? null,
+    date_of_birth ?? null,
+    address ?? null,
+    emergency_contact ?? null,
+    medical_notes ?? null,
+    patient.id
+  );
+
+  res.json({ message: 'Patient updated successfully' });
+});
+
+router.delete('/:id', authenticateToken, authorizeRoles('admin'), (req, res) => {
+  const patient = db.prepare('SELECT * FROM patients WHERE id = ?').get(req.params.id);
+  if (!patient) return res.status(404).json({ error: 'Patient not found' });
+
+  db.prepare('DELETE FROM users WHERE id = ?').run(patient.user_id);
+  res.json({ message: 'Patient deleted successfully' });
+});
+
 module.exports = router;

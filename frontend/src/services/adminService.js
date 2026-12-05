@@ -37,6 +37,16 @@ export async function createDoctor(doctorData) {
   return res.data;
 }
 
+export async function updateDoctor(id, doctorData) {
+  const res = await api.put(`/doctors/${id}`, doctorData);
+  return res.data;
+}
+
+export async function deleteDoctor(id) {
+  const res = await api.delete(`/doctors/${id}`);
+  return res.data;
+}
+
 /**
  * Fetch all patients.
  * @returns {Promise<Array>} List of patients
@@ -44,6 +54,16 @@ export async function createDoctor(doctorData) {
 export async function getPatients() {
   const res = await api.get('/patients');
   return res.data.patients || [];
+}
+
+export async function updatePatient(id, patientData) {
+  const res = await api.put(`/patients/${id}`, patientData);
+  return res.data;
+}
+
+export async function deletePatient(id) {
+  const res = await api.delete(`/patients/${id}`);
+  return res.data;
 }
 
 /**

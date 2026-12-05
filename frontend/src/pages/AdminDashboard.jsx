@@ -6,7 +6,11 @@ import {
   getDoctors,
   getDepartments,
   createDoctor,
+  updateDoctor,
+  deleteDoctor,
   getPatients,
+  updatePatient,
+  deletePatient,
   getAppointments,
   updateAppointmentStatus,
   getInvoices,
@@ -139,6 +143,8 @@ function AdminDoctors() {
   const [doctors, setDoctors] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const [editingDoctor, setEditingDoctor] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [form, setForm] = useState({ full_name: '', email: '', phone: '', department_id: '', specialization: '', qualifications: '', experience_years: 5, consultation_fee: 120 });
   const { addToast } = useToast();
 
@@ -151,12 +157,18 @@ function AdminDoctors() {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      await createDoctor(form);
-      addToast('Doctor added successfully', 'success');
+      if (editingDoctor) {
+        await updateDoctor(editingDoctor.id, form);
+        addToast('Doctor updated successfully', 'success');
+      } else {
+        await createDoctor(form);
+        addToast('Doctor added successfully', 'success');
+      }
       setShowModal(false);
+      setEditingDoctor(null);
       load();
     } catch (err) {
-      addToast(err.response?.data?.error || 'Failed to add doctor', 'error');
+      addToast(err.response?.data?.error || 'Failed to save doctor', 'error');
     }
   };
 
@@ -164,7 +176,7 @@ function AdminDoctors() {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <h2 className="font-bold text-lg">Manage Doctors ({doctors.length})</h2>
-        <button onClick={() => setShowModal(true)} className="px-4 py-2 bg-[#6B3FA0] text-white rounded-xl text-sm font-semibold flex items-center gap-1.5">
+        <button onClick={() => { setEditingDoctor(null); setForm({ full_name: '', email: '', phone: '', department_id: '', specialization: '', qualifications: '', experience_years: 5, consultation_fee: 120 }); setShowModal(true); }} className="px-4 py-2 bg-[#6B3FA0] text-white rounded-xl text-sm font-semibold flex items-center gap-1.5">
           <Plus className="w-4 h-4" /> Add Doctor
         </button>
       </div>
@@ -178,6 +190,7 @@ function AdminDoctors() {
               <th className="p-3.5">Specialization</th>
               <th className="p-3.5">Fee</th>
               <th className="p-3.5">Status</th>
+              <th className="p-3.5">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -192,6 +205,31 @@ function AdminDoctors() {
                     {d.is_available ? 'Available' : 'Unavailable'}
                   </span>
                 </td>
+                <td className="p-3.5 space-x-2">
+                  <button
+                    onClick={() => {
+                      setEditingDoctor(d);
+                      setForm({
+                        full_name: d.full_name || '',
+                        email: d.email || '',
+                        department_id: d.department_id || '',
+                        specialization: d.specialization || '',
+                        qualifications: d.qualifications || '',
+                        consultation_fee: d.consultation_fee ?? 100,
+                      });
+                      setShowModal(true);
+                    }}
+                    className="text-xs text-sky-600 font-semibold hover:underline"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => setDeleteTarget(d)}
+                    className="text-xs text-rose-600 font-semibold hover:underline"
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -201,7 +239,7 @@ function AdminDoctors() {
       {showModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="font-bold text-lg">Add New Doctor</h3>
+            <h3 className="font-bold text-lg">{editingDoctor ? 'Edit Doctor' : 'Add New Doctor'}</h3>
             <form onSubmit={handleCreate} className="space-y-3">
               <input required placeholder="Full Name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
               <input required type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
@@ -220,6 +258,22 @@ function AdminDoctors() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Doctor"
+        message={deleteTarget ? `Are you sure you want to delete ${deleteTarget.full_name}?` : ''}
+        confirmText="Delete"
+        onConfirm={async () => {
+          const target = deleteTarget;
+          setDeleteTarget(null);
+          if (target) {
+            await deleteDoctor(target.id);
+            addToast('Doctor deleted', 'success');
+            load();
+          }
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
@@ -227,9 +281,27 @@ function AdminDoctors() {
 function AdminPatients() {
   const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState('');
+  const [editingPatient, setEditingPatient] = useState(null);
+  const [patientForm, setPatientForm] = useState({ full_name: '', email: '', phone: '', gender: '', blood_group: '' });
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const { addToast } = useToast();
+
+  const load = () => getPatients().then(setPatients);
   useEffect(() => {
-    getPatients().then(setPatients);
+    load();
   }, []);
+
+  const handleSavePatient = async (e) => {
+    e.preventDefault();
+    try {
+      await updatePatient(editingPatient.id, patientForm);
+      addToast('Patient updated successfully', 'success');
+      setEditingPatient(null);
+      load();
+    } catch (err) {
+      addToast(err.response?.data?.error || 'Failed to update patient', 'error');
+    }
+  };
 
   const filtered = patients.filter((p) => p.full_name.toLowerCase().includes(search.toLowerCase()) || p.email.toLowerCase().includes(search.toLowerCase()));
 
@@ -253,6 +325,7 @@ function AdminPatients() {
               <th className="p-3.5">Gender</th>
               <th className="p-3.5">Blood Group</th>
               <th className="p-3.5">Appointments</th>
+              <th className="p-3.5">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -263,11 +336,70 @@ function AdminPatients() {
                 <td className="p-3.5">{p.gender || '-'}</td>
                 <td className="p-3.5">{p.blood_group || '-'}</td>
                 <td className="p-3.5 font-semibold">{p.total_appointments}</td>
+                <td className="p-3.5 space-x-2">
+                  <button
+                    onClick={() => {
+                      setEditingPatient(p);
+                      setPatientForm({
+                        full_name: p.full_name || '',
+                        email: p.email || '',
+                        phone: p.phone || '',
+                        gender: p.gender || '',
+                        blood_group: p.blood_group || '',
+                      });
+                    }}
+                    className="text-xs text-sky-600 font-semibold hover:underline"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => setDeleteTarget(p)}
+                    className="text-xs text-rose-600 font-semibold hover:underline"
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {editingPatient && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4">
+            <h3 className="font-bold text-lg">Edit Patient</h3>
+            <form onSubmit={handleSavePatient} className="space-y-3">
+              <input required placeholder="Full Name" value={patientForm.full_name} onChange={(e) => setPatientForm({ ...patientForm, full_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
+              <input required type="email" placeholder="Email" value={patientForm.email} onChange={(e) => setPatientForm({ ...patientForm, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
+              <input placeholder="Phone" value={patientForm.phone} onChange={(e) => setPatientForm({ ...patientForm, phone: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
+              <input placeholder="Gender" value={patientForm.gender} onChange={(e) => setPatientForm({ ...patientForm, gender: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
+              <input placeholder="Blood Group" value={patientForm.blood_group} onChange={(e) => setPatientForm({ ...patientForm, blood_group: e.target.value })} className="w-full px-3 py-2 rounded-xl border text-sm" />
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setEditingPatient(null)} className="px-4 py-2 rounded-xl border text-sm">Cancel</button>
+                <button type="submit" className="px-4 py-2 rounded-xl bg-[#6B3FA0] text-white text-sm font-semibold">Save Patient</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Patient"
+        message={deleteTarget ? `Are you sure you want to delete ${deleteTarget.full_name}?` : ''}
+        confirmText="Delete"
+        onConfirm={async () => {
+          const target = deleteTarget;
+          setDeleteTarget(null);
+          if (target) {
+            await deletePatient(target.id);
+            addToast('Patient deleted', 'success');
+            load();
+          }
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

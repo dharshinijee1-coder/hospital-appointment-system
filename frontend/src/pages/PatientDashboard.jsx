@@ -98,7 +98,8 @@ function BookAppointment() {
     preselectedDoctor ? { id: preselectedDoctor.department_id, name: preselectedDoctor.department_name } : null
   );
   const [selectedDoc, setSelectedDoc] = useState(preselectedDoctor);
-  const [date, setDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
+  const [todayStr] = useState(() => new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [time, setTime] = useState('');
   const [reason, setReason] = useState('');
   const [consultationType, setConsultationType] = useState('In-Person');
@@ -215,7 +216,7 @@ function BookAppointment() {
           <h3 className="font-semibold text-sm">3. Select Appointment Date</h3>
           <input
             type="date"
-            min={new Date().toISOString().split('T')[0]}
+            min={todayStr}
             value={date}
             onChange={(e) => setDate(e.target.value)}
             className="px-4 py-2.5 rounded-xl border text-sm"

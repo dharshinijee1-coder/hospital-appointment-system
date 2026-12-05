@@ -8,7 +8,7 @@ export function AuthProvider({ children }) {
     const saved = localStorage.getItem('smartcare_user');
     return saved ? JSON.parse(saved) : null;
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('smartcare_token')));
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('smartcare_dark') === 'true');
 
   useEffect(() => {
@@ -19,7 +19,6 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const token = localStorage.getItem('smartcare_token');
     if (!token) {
-      setLoading(false);
       return;
     }
     api.get('/auth/me')

@@ -30,7 +30,7 @@ function DoctorOverview() {
   const load = () => getAppointments().then(setAppointments);
   useEffect(() => { load(); }, []);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const [todayStr] = useState(() => new Date().toISOString().split('T')[0]);
   const todays = appointments.filter((a) => a.appointment_date === todayStr);
   const pending = appointments.filter((a) => a.status === 'Pending');
   const completed = appointments.filter((a) => a.status === 'Completed');

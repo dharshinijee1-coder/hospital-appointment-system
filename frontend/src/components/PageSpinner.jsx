@@ -17,9 +17,12 @@ export function NavigationSpinner() {
   const [navigating, setNavigating] = useState(false);
 
   useEffect(() => {
-    setNavigating(true);
-    const timer = setTimeout(() => setNavigating(false), 250);
-    return () => clearTimeout(timer);
+    const startTimer = setTimeout(() => setNavigating(true), 0);
+    const stopTimer = setTimeout(() => setNavigating(false), 250);
+    return () => {
+      clearTimeout(startTimer);
+      clearTimeout(stopTimer);
+    };
   }, [location.pathname]);
 
   if (!navigating) return null;

@@ -1,0 +1,162 @@
+import { createContext, useContext, useState } from 'react';
+
+const translations = {
+  en: {
+    Overview: 'Overview',
+    'Book Appointment': 'Book Appointment',
+    'My Appointments': 'My Appointments',
+    'Live Token': 'Live Token',
+    Prescriptions: 'Prescriptions',
+    'Find Doctors': 'Find Doctors',
+    Billing: 'Billing',
+    Profile: 'Profile',
+    Appointments: 'Appointments',
+    'My Patients': 'My Patients',
+    Availability: 'Availability',
+    Doctors: 'Doctors',
+    Patients: 'Patients',
+    Departments: 'Departments',
+    Reports: 'Reports',
+    'Activity Logs': 'Activity Logs',
+    Settings: 'Settings',
+    Logout: 'Logout',
+    Emergency: 'Emergency',
+    Normal: 'Normal',
+    'Confirm Appointment': 'Confirm Appointment',
+    'Write Prescription': 'Write Prescription',
+    'Welcome back': 'Welcome back',
+    'Upcoming Appointments': 'Upcoming Appointments',
+    'Total Appointments': 'Total Appointments',
+    'Pending Bills': 'Pending Bills',
+    'Completed Visits': 'Completed Visits',
+    'No upcoming appointments': 'No upcoming appointments',
+    'Quick Actions': 'Quick Actions',
+    'Live Token & Queue Tracking': 'Live Token & Queue Tracking',
+    Refresh: 'Refresh',
+    'Your Token': 'Your Token',
+    'Now Serving': 'Now Serving',
+    Ahead: 'Ahead',
+    'Digital Prescriptions': 'Digital Prescriptions',
+    Print: 'Print',
+    Diagnosis: 'Diagnosis',
+    Medications: 'Medications',
+    Instructions: 'Instructions',
+    'All Appointments': 'All Appointments',
+    'Manage Doctors': 'Manage Doctors',
+    'Add Doctor': 'Add Doctor',
+    'Hospital Analytics & Reports': 'Hospital Analytics & Reports',
+    'Export CSV Report': 'Export CSV Report',
+    'Daily Appointment Trend': 'Daily Appointment Trend',
+    'Monthly Appointment Trend': 'Monthly Appointment Trend',
+    Code: 'Code',
+    Patient: 'Patient',
+    Doctor: 'Doctor',
+    'Date & Time': 'Date & Time',
+    Status: 'Status',
+    Actions: 'Actions',
+    Confirm: 'Confirm',
+    Cancel: 'Cancel',
+    Edit: 'Edit',
+    Delete: 'Delete',
+    Accept: 'Accept',
+    Reject: 'Reject',
+    Complete: 'Complete',
+    Pending: 'Pending',
+    Confirmed: 'Confirmed',
+    Completed: 'Completed',
+    Cancelled: 'Cancelled',
+  },
+  ta: {
+    Overview: 'மேலோட்டம்',
+    'Book Appointment': 'முன்பதிவு செய்',
+    'My Appointments': 'என் சந்திப்புகள்',
+    'Live Token': 'நேரடி டோக்கன்',
+    Prescriptions: 'மருந்து சீட்டுகள்',
+    'Find Doctors': 'மருத்துவர்களைத் தேடு',
+    Billing: 'கட்டணம்',
+    Profile: 'சுயவிவரம்',
+    Appointments: 'சந்திப்புகள்',
+    'My Patients': 'என் நோயாளிகள்',
+    Availability: 'கிடைக்கும் நேரம்',
+    Doctors: 'மருத்துவர்கள்',
+    Patients: 'நோயாளிகள்',
+    Departments: 'துறைகள்',
+    Reports: 'அறிக்கைகள்',
+    'Activity Logs': 'செயல்பாட்டு பதிவுகள்',
+    Settings: 'அமைப்புகள்',
+    Logout: 'வெளியேறு',
+    Emergency: 'அவசரம்',
+    Normal: 'சாதாரண',
+    'Confirm Appointment': 'சந்திப்பை உறுதி செய்',
+    'Write Prescription': 'மருந்து சீட்டு எழுது',
+    'Welcome back': 'நல்வரவு',
+    'Upcoming Appointments': 'வரவிருக்கும் சந்திப்புகள்',
+    'Total Appointments': 'மொத்த சந்திப்புகள்',
+    'Pending Bills': 'நிலுவை கட்டணம்',
+    'Completed Visits': 'முடிந்த சந்திப்புகள்',
+    'No upcoming appointments': 'வரவிருக்கும் சந்திப்புகள் இல்லை',
+    'Quick Actions': 'விரைவு செயல்கள்',
+    'Live Token & Queue Tracking': 'நேரடி டோக்கன் & வரிசை நிலை',
+    Refresh: 'புதுப்பி',
+    'Your Token': 'உங்கள் டோக்கன்',
+    'Now Serving': 'தற்போது சேவை',
+    Ahead: 'முன்னால்',
+    'Digital Prescriptions': 'டிஜிட்டல் மருந்து சீட்டுகள்',
+    Print: 'அச்சிடு',
+    Diagnosis: 'நோய் கண்டறிதல்',
+    Medications: 'மருந்துகள்',
+    Instructions: 'வழிமுறைகள்',
+    'All Appointments': 'அனைத்து சந்திப்புகள்',
+    'Manage Doctors': 'மருத்துவர்களை நிர்வகி',
+    'Add Doctor': 'மருத்துவரைச் சேர்',
+    'Hospital Analytics & Reports': 'மருத்துவமனை பகுப்பாய்வு & அறிக்கைகள்',
+    'Export CSV Report': 'CSV அறிக்கை பதிவிறக்கு',
+    'Daily Appointment Trend': 'தினசரி சந்திப்பு போக்கு',
+    'Monthly Appointment Trend': 'மாதாந்திர சந்திப்பு போக்கு',
+    Code: 'குறியீடு',
+    Patient: 'நோயாளி',
+    Doctor: 'மருத்துவர்',
+    'Date & Time': 'தேதி & நேரம்',
+    Status: 'நிலை',
+    Actions: 'செயல்கள்',
+    Confirm: 'உறுதி செய்',
+    Cancel: 'ரத்து செய்',
+    Edit: 'திருத்து',
+    Delete: 'நீக்கு',
+    Accept: 'ஏற்றுக்கொள்',
+    Reject: 'நிராகரி',
+    Complete: 'முடி',
+    Pending: 'நிலுவையில்',
+    Confirmed: 'உறுதி செய்யப்பட்டது',
+    Completed: 'முடிந்தது',
+    Cancelled: 'ரத்து செய்யப்பட்டது',
+  },
+};
+
+const LanguageContext = createContext({
+  lang: 'en',
+  toggleLanguage: () => {},
+  t: (key) => key,
+});
+
+export function LanguageProvider({ children }) {
+  const [lang, setLang] = useState(() => localStorage.getItem('smartcare_lang') || 'en');
+
+  const toggleLanguage = () => {
+    setLang((prev) => {
+      const next = prev === 'en' ? 'ta' : 'en';
+      localStorage.setItem('smartcare_lang', next);
+      return next;
+    });
+  };
+
+  const t = (key) => translations[lang]?.[key] || key;
+
+  return (
+    <LanguageContext.Provider value={{ lang, toggleLanguage, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export const useLanguage = () => useContext(LanguageContext);

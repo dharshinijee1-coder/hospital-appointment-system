@@ -48,6 +48,14 @@ router.get('/stats', authenticateToken, authorizeRoles('admin'), (req, res) => {
     ORDER BY appointments DESC
   `).all();
 
+  const monthlyTrend = db.prepare(`
+    SELECT substr(appointment_date, 1, 7) as month, COUNT(*) as count
+    FROM appointments
+    GROUP BY substr(appointment_date, 1, 7)
+    ORDER BY month ASC
+    LIMIT 12
+  `).all();
+
   const recentPatients = db.prepare(`
     SELECT p.id, u.full_name, u.email, u.created_at, p.gender
     FROM patients p
@@ -69,6 +77,7 @@ router.get('/stats', authenticateToken, authorizeRoles('admin'), (req, res) => {
       appointmentsByDept,
       appointmentsByStatus,
       dailyTrend,
+      monthlyTrend,
       doctorStats
     },
     recentPatients

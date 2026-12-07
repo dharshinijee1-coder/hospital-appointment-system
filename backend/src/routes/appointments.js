@@ -73,13 +73,20 @@ router.post('/', authenticateToken, authorizeRoles('patient', 'admin'), (req, re
     return res.status(409).json({ error: 'This time slot is already booked. Please choose another slot.' });
   }
 
+  const isEmergency = req.body.is_emergency ? 1 : 0;
+  const maxTokenRow = db.prepare(`
+    SELECT COALESCE(MAX(token_number), 0) as max_token
+    FROM appointments
+    WHERE doctor_id = ? AND appointment_date = ?
+  `).get(doctor_id, appointment_date);
+  const tokenNumber = (maxTokenRow?.max_token || 0) + 1;
   const code = `SC-${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
 
   try {
     const aRes = db.prepare(`
-      INSERT INTO appointments (appointment_code, patient_id, doctor_id, department_id, appointment_date, appointment_time, reason, consultation_type, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
-    `).run(code, targetPatientId, doctor_id, department_id, appointment_date, appointment_time, reason.trim(), consultation_type || 'In-Person');
+      INSERT INTO appointments (appointment_code, patient_id, doctor_id, department_id, appointment_date, appointment_time, reason, consultation_type, status, is_emergency, token_number)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?, ?)
+    `).run(code, targetPatientId, doctor_id, department_id, appointment_date, appointment_time, reason.trim(), consultation_type || 'In-Person', isEmergency, tokenNumber);
 
     const apptId = Number(aRes.lastInsertRowid);
     const invNum = `INV-${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
@@ -188,6 +195,50 @@ router.post('/:id/review', authenticateToken, authorizeRoles('patient'), (req, r
   } catch (err) {
     res.status(409).json({ error: 'You have already reviewed this appointment.' });
   }
+});
+
+router.get('/queue/live', authenticateToken, (req, res) => {
+  const patient = db.prepare('SELECT id FROM patients WHERE user_id = ?').get(req.user.id);
+  if (!patient) return res.json({ queues: [] });
+
+  const myUpcoming = db.prepare(`
+    SELECT a.*, du.full_name as doctor_name, dept.name as department_name
+    FROM appointments a
+    JOIN doctors d ON a.doctor_id = d.id
+    JOIN users du ON d.user_id = du.id
+    JOIN departments dept ON a.department_id = dept.id
+    WHERE a.patient_id = ? AND a.status IN ('Pending', 'Confirmed')
+    ORDER BY a.appointment_date ASC, a.token_number ASC
+  `).all(patient.id);
+
+  const queues = myUpcoming.map((appt) => {
+    const completedCount = db.prepare(`
+      SELECT COUNT(*) as cnt FROM appointments
+      WHERE doctor_id = ? AND appointment_date = ? AND status = 'Completed'
+    `).get(appt.doctor_id, appt.appointment_date).cnt;
+
+    const aheadCount = db.prepare(`
+      SELECT COUNT(*) as cnt FROM appointments
+      WHERE doctor_id = ? AND appointment_date = ? AND status IN ('Pending', 'Confirmed')
+        AND (is_emergency > ? OR (is_emergency = ? AND token_number < ?))
+    `).get(appt.doctor_id, appt.appointment_date, appt.is_emergency || 0, appt.is_emergency || 0, appt.token_number || 0).cnt;
+
+    return {
+      appointment_id: appt.id,
+      appointment_code: appt.appointment_code,
+      doctor_name: appt.doctor_name,
+      department_name: appt.department_name,
+      appointment_date: appt.appointment_date,
+      appointment_time: appt.appointment_time,
+      status: appt.status,
+      is_emergency: Boolean(appt.is_emergency),
+      my_token: appt.token_number || 1,
+      current_serving_token: completedCount + 1,
+      patients_ahead: aheadCount,
+    };
+  });
+
+  res.json({ queues });
 });
 
 module.exports = router;

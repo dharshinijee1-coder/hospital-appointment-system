@@ -11,6 +11,7 @@ const patientRoutes = require('./routes/patients');
 const billingRoutes = require('./routes/billing');
 const notificationRoutes = require('./routes/notifications');
 const adminRoutes = require('./routes/admin');
+const prescriptionRoutes = require('./routes/prescriptions');
 
 const app = express();
 
@@ -30,6 +31,7 @@ app.use('/api/patients', patientRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/prescriptions', prescriptionRoutes);
 
 app.use((err, req, res, next) => {
   console.error('API Error:', err.message);

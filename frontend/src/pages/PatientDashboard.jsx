@@ -12,23 +12,28 @@ import {
   getInvoices,
   payInvoice,
   updateProfile,
+  getLiveQueue,
+  getPrescriptions,
 } from '../services/patientService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLanguage } from '../context/LanguageContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { formatDate } from '../utils/format';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  LayoutDashboard, CalendarPlus, Calendar, Search, Receipt, User, CheckCircle2, Printer
+  LayoutDashboard, CalendarPlus, Calendar, Search, Receipt, User, CheckCircle2, Printer, Activity, FileText, AlertTriangle
 } from 'lucide-react';
 
 const menuItems = [
   { label: 'Overview', path: '/patient', icon: LayoutDashboard },
   { label: 'Book Appointment', path: '/patient/book', icon: CalendarPlus },
   { label: 'My Appointments', path: '/patient/appointments', icon: Calendar },
+  { label: 'Live Token', path: '/patient/tokens', icon: Activity },
+  { label: 'Prescriptions', path: '/patient/prescriptions', icon: FileText },
   { label: 'Find Doctors', path: '/patient/doctors', icon: Search },
-  { label: 'Billing & Invoices', path: '/patient/billing', icon: Receipt },
-  { label: 'My Profile', path: '/patient/profile', icon: User }
+  { label: 'Billing', path: '/patient/billing', icon: Receipt },
+  { label: 'Profile', path: '/patient/profile', icon: User }
 ];
 
 function PatientOverview() {
@@ -103,6 +108,7 @@ function BookAppointment() {
   const [time, setTime] = useState('');
   const [reason, setReason] = useState('');
   const [consultationType, setConsultationType] = useState('In-Person');
+  const [isEmergency, setIsEmergency] = useState(false);
   const [confirmedAppt, setConfirmedAppt] = useState(null);
   const [confirmBookingOpen, setConfirmBookingOpen] = useState(false);
   const { addToast } = useToast();
@@ -131,7 +137,8 @@ function BookAppointment() {
         appointment_date: date,
         appointment_time: time,
         reason,
-        consultation_type: consultationType
+        consultation_type: consultationType,
+        is_emergency: isEmergency
       });
       setConfirmedAppt(res.appointment);
       addToast('Appointment booked successfully!', 'success');
@@ -271,6 +278,13 @@ function BookAppointment() {
               className="w-full px-3 py-2 rounded-xl border text-sm"
             />
           </div>
+          <label className="flex items-center gap-2.5 p-3 rounded-xl border border-rose-200 bg-rose-50/70 dark:bg-rose-950/20 dark:border-rose-900 cursor-pointer">
+            <input type="checkbox" checked={isEmergency} onChange={(e) => setIsEmergency(e.target.checked)} className="w-4 h-4 accent-rose-600" />
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+              Mark as Emergency Appointment (Priority Queue)
+            </span>
+          </label>
           <div className="flex gap-3">
             <button onClick={() => setStep(4)} className="px-4 py-2 rounded-xl border text-sm">Back</button>
             <button disabled={!reason.trim()} onClick={() => setStep(6)} className="px-5 py-2 rounded-xl bg-[#6B3FA0] text-white text-sm font-semibold disabled:opacity-50">
@@ -517,6 +531,112 @@ function PatientProfile() {
   );
 }
 
+function LiveTokenTracker() {
+  const { t } = useLanguage();
+  const [queues, setQueues] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = () => {
+    getLiveQueue().then((data) => {
+      setQueues(data);
+      setLoading(false);
+    });
+  };
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 15000);
+    return () => clearInterval(timer);
+  }, []);
+
+  if (loading) return <p className="text-sm text-slate-500">Loading live token status...</p>;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold text-lg">{t('Live Token & Queue Tracking')}</h2>
+        <button onClick={load} className="px-3 py-1.5 rounded-xl border text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+          {t('Refresh')}
+        </button>
+      </div>
+      {queues.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-sm text-slate-500">
+          No active upcoming appointments in queue.
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {queues.map((q) => (
+            <div key={q.appointment_id} className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs text-slate-400">{q.appointment_code}</span>
+                {q.is_emergency && (
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Emergency</span>
+                )}
+              </div>
+              <div>
+                <h3 className="font-bold text-base">{q.doctor_name}</h3>
+                <p className="text-xs text-slate-500">{q.department_name} • {formatDate(q.appointment_date)} at {q.appointment_time}</p>
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
+                <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/30">
+                  <p className="text-[11px] text-slate-500">{t('Your Token')}</p>
+                  <p className="text-lg font-bold text-[#6B3FA0]">#{q.my_token}</p>
+                </div>
+                <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
+                  <p className="text-[11px] text-slate-500">{t('Now Serving')}</p>
+                  <p className="text-lg font-bold text-emerald-600">#{q.current_serving_token}</p>
+                </div>
+                <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/30">
+                  <p className="text-[11px] text-slate-500">{t('Ahead')}</p>
+                  <p className="text-lg font-bold text-amber-600">{q.patients_ahead}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PatientPrescriptions() {
+  const { t } = useLanguage();
+  const [prescriptions, setPrescriptions] = useState([]);
+  useEffect(() => { getPrescriptions().then(setPrescriptions); }, []);
+
+  return (
+    <div className="space-y-4">
+      <h2 className="font-bold text-lg">{t('Digital Prescriptions')}</h2>
+      {prescriptions.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-sm text-slate-500">
+          No prescriptions recorded yet.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {prescriptions.map((pr) => (
+            <div key={pr.id} className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-2">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <h3 className="font-bold text-sm">{pr.doctor_name} <span className="text-xs font-normal text-slate-500">({pr.specialization})</span></h3>
+                  <p className="text-xs text-slate-400">{pr.appointment_code} • {formatDate(pr.appointment_date)}</p>
+                </div>
+                <button onClick={() => window.print()} className="px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1 hover:bg-slate-50">
+                  <Printer className="w-3.5 h-3.5" /> {t('Print')}
+                </button>
+              </div>
+              <div className="text-sm space-y-1 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <p><strong>{t('Diagnosis')}:</strong> {pr.diagnosis}</p>
+                <p><strong>{t('Medications')}:</strong> {pr.medications}</p>
+                {pr.instructions && <p><strong>{t('Instructions')}:</strong> {pr.instructions}</p>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PatientDashboard() {
   return (
     <DashboardLayout menuItems={menuItems} title="Patient Portal">
@@ -524,6 +644,8 @@ export default function PatientDashboard() {
         <Route path="/" element={<PatientOverview />} />
         <Route path="/book" element={<BookAppointment />} />
         <Route path="/appointments" element={<PatientAppointments />} />
+        <Route path="/tokens" element={<LiveTokenTracker />} />
+        <Route path="/prescriptions" element={<PatientPrescriptions />} />
         <Route path="/doctors" element={<FindDoctors />} />
         <Route path="/billing" element={<PatientBilling />} />
         <Route path="/profile" element={<PatientProfile />} />

@@ -49,3 +49,8 @@ export async function updateDoctorAvailability(doctorId, availability) {
   const res = await api.put(`/doctors/${doctorId}/availability`, { availability });
   return res.data;
 }
+
+export async function savePrescription(payload) {
+  const res = await api.post('/prescriptions', payload);
+  return res.data;
+}

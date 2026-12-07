@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import api from '../services/api';
 import {
   Bell, Sun, Moon, LogOut, Menu, X, HeartPulse, CheckCheck
@@ -8,6 +9,7 @@ import {
 
 export default function DashboardLayout({ children, menuItems, title }) {
   const { user, logout, darkMode, setDarkMode } = useAuth();
+  const { lang, toggleLanguage, t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -83,7 +85,7 @@ export default function DashboardLayout({ children, menuItems, title }) {
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
               </Link>
             );
           })}
@@ -95,7 +97,7 @@ export default function DashboardLayout({ children, menuItems, title }) {
             className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-200 hover:bg-rose-500/20 transition-colors"
           >
             <LogOut className="w-4 h-4" />
-            <span>Logout</span>
+            <span>{t('Logout')}</span>
           </button>
         </div>
       </aside>
@@ -105,6 +107,13 @@ export default function DashboardLayout({ children, menuItems, title }) {
         {/* Topbar */}
         <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-3">
+            <button
+              onClick={toggleLanguage}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#6B3FA0] dark:text-purple-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              title="Switch Language (English / தமிழ்)"
+            >
+              {lang === 'en' ? 'தமிழ்' : 'EN'}
+            </button>
             <button
               onClick={() => setSidebarOpen(true)}
               className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -117,6 +126,13 @@ export default function DashboardLayout({ children, menuItems, title }) {
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              onClick={toggleLanguage}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-[#6B3FA0] dark:text-purple-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              title="Switch Language (English / தமிழ்)"
+            >
+              {lang === 'en' ? 'தமிழ்' : 'EN'}
+            </button>
             <button
               onClick={() => setDarkMode(!darkMode)}
               className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"

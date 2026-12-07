@@ -97,3 +97,13 @@ export async function updateProfile(profileData) {
   const res = await api.put('/auth/profile', profileData);
   return res.data;
 }
+
+export async function getLiveQueue() {
+  const res = await api.get('/appointments/queue/live');
+  return res.data.queues || [];
+}
+
+export async function getPrescriptions() {
+  const res = await api.get('/prescriptions');
+  return res.data.prescriptions || [];
+}

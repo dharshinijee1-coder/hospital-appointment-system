@@ -19,6 +19,7 @@ import {
   updateAdminSettings,
 } from '../services/adminService';
 import { useToast } from '../context/ToastContext';
+import { useLanguage } from '../context/LanguageContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { formatDate } from '../utils/format';
 import {
@@ -529,6 +530,7 @@ function AdminBilling() {
 }
 
 function AdminReports() {
+  const { t } = useLanguage();
   const [data, setData] = useState(null);
   useEffect(() => { getAdminStats().then(setData); }, []);
 
@@ -549,13 +551,13 @@ function AdminReports() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="font-bold text-lg">Hospital Analytics & Reports</h2>
+        <h2 className="font-bold text-lg">{t('Hospital Analytics & Reports')}</h2>
         <button onClick={exportCSV} className="px-4 py-2 bg-[#8E44AD] text-white rounded-xl text-sm font-semibold">
-          Export CSV Report
+          {t('Export CSV Report')}
         </button>
       </div>
       <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-        <h3 className="font-semibold text-sm mb-4">Daily Appointment Trend</h3>
+        <h3 className="font-semibold text-sm mb-4">{t('Daily Appointment Trend')}</h3>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data.charts.dailyTrend}>
@@ -565,6 +567,20 @@ function AdminReports() {
               <Tooltip labelFormatter={formatDate} />
               <Line type="monotone" dataKey="count" stroke="#8E44AD" strokeWidth={2.5} />
             </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+        <h3 className="font-semibold text-sm mb-4">{t('Monthly Appointment Trend')}</h3>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data.charts.monthlyTrend || []}>
+              <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+              <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="count" fill="#6B3FA0" radius={[6, 6, 0, 0]} />
+            </BarChart>
           </ResponsiveContainer>
         </div>
       </div>

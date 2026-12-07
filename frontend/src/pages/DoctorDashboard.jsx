@@ -7,9 +7,11 @@ import {
   getPatients,
   getDoctorAvailability,
   updateDoctorAvailability,
+  savePrescription,
 } from '../services/doctorService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useLanguage } from '../context/LanguageContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { formatDate } from '../utils/format';
 import { LayoutDashboard, Calendar, Users, Clock, CheckCircle, XCircle } from 'lucide-react';
@@ -110,8 +112,11 @@ function DoctorOverview() {
 }
 
 function DoctorAppointments() {
+  const { t } = useLanguage();
   const [appointments, setAppointments] = useState([]);
   const [confirmTarget, setConfirmTarget] = useState(null);
+  const [rxTarget, setRxTarget] = useState(null);
+  const [rxForm, setRxForm] = useState({ diagnosis: '', medications: '', instructions: '' });
   const { addToast } = useToast();
   const load = () => getAppointments().then(setAppointments);
   useEffect(() => { load(); }, []);
@@ -127,25 +132,41 @@ function DoctorAppointments() {
       <table className="w-full text-sm text-left">
         <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500">
           <tr>
-            <th className="p-3.5">Code</th>
-            <th className="p-3.5">Patient</th>
-            <th className="p-3.5">Date & Time</th>
+            <th className="p-3.5">{t('Code')}</th>
+            <th className="p-3.5">{t('Patient')}</th>
+            <th className="p-3.5">{t('Date & Time')}</th>
             <th className="p-3.5">Reason</th>
-            <th className="p-3.5">Status</th>
-            <th className="p-3.5">Action</th>
+            <th className="p-3.5">{t('Status')}</th>
+            <th className="p-3.5">{t('Actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
           {appointments.map((a) => (
             <tr key={a.id}>
-              <td className="p-3.5 font-mono text-xs">{a.appointment_code}</td>
+              <td className="p-3.5 font-mono text-xs">
+                {a.appointment_code}
+                {Boolean(a.is_emergency) && (
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">EMERGENCY</span>
+                )}
+              </td>
               <td className="p-3.5 font-medium">{a.patient_name}</td>
               <td className="p-3.5">{formatDate(a.appointment_date)} • {a.appointment_time}</td>
               <td className="p-3.5 text-xs text-slate-500">{a.reason}</td>
-              <td className="p-3.5"><span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">{a.status}</span></td>
+              <td className="p-3.5"><span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">{t(a.status)}</span></td>
               <td className="p-3.5 space-x-2">
-                {a.status === 'Pending' && <button onClick={() => setConfirmTarget(a)} className="text-xs text-[#8E44AD] font-semibold">Confirm</button>}
-                {a.status === 'Confirmed' && <button onClick={() => updateStatus(a.id, 'Completed')} className="text-xs text-[#6B3FA0] font-semibold">Complete</button>}
+                {a.status === 'Pending' && <button onClick={() => setConfirmTarget(a)} className="text-xs text-[#8E44AD] font-semibold">{t('Confirm')}</button>}
+                {a.status === 'Confirmed' && <button onClick={() => updateStatus(a.id, 'Completed')} className="text-xs text-[#6B3FA0] font-semibold">{t('Complete')}</button>}
+                {(a.status === 'Confirmed' || a.status === 'Completed') && (
+                  <button
+                    onClick={() => {
+                      setRxTarget(a);
+                      setRxForm({ diagnosis: '', medications: '', instructions: '' });
+                    }}
+                    className="text-xs text-emerald-600 font-semibold hover:underline"
+                  >
+                    Rx
+                  </button>
+                )}
               </td>
             </tr>
           ))}
@@ -163,6 +184,48 @@ function DoctorAppointments() {
         }}
         onCancel={() => setConfirmTarget(null)}
       />
+      {rxTarget && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 space-y-4">
+            <h3 className="font-bold text-lg">Digital Prescription — {rxTarget.patient_name}</h3>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await savePrescription({ appointment_id: rxTarget.id, ...rxForm });
+                addToast('Prescription saved', 'success');
+                setRxTarget(null);
+              }}
+              className="space-y-3"
+            >
+              <input
+                required
+                placeholder="Diagnosis"
+                value={rxForm.diagnosis}
+                onChange={(e) => setRxForm({ ...rxForm, diagnosis: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border text-sm"
+              />
+              <textarea
+                required
+                rows={3}
+                placeholder="Medications (e.g., Paracetamol 500mg - 1 tab twice daily)"
+                value={rxForm.medications}
+                onChange={(e) => setRxForm({ ...rxForm, medications: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border text-sm"
+              />
+              <input
+                placeholder="Instructions (optional)"
+                value={rxForm.instructions}
+                onChange={(e) => setRxForm({ ...rxForm, instructions: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border text-sm"
+              />
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setRxTarget(null)} className="px-4 py-2 rounded-xl border text-sm">Cancel</button>
+                <button type="submit" className="px-4 py-2 rounded-xl bg-[#6B3FA0] text-white text-sm font-semibold">Save Prescription</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

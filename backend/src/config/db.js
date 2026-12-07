@@ -136,10 +136,26 @@ function initSchema() {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS prescriptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      appointment_id INTEGER NOT NULL UNIQUE,
+      doctor_id INTEGER NOT NULL,
+      patient_id INTEGER NOT NULL,
+      diagnosis TEXT NOT NULL,
+      medications TEXT NOT NULL,
+      instructions TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE,
+      FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE CASCADE,
+      FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE
+    );
   `);
 
   try { db.exec('ALTER TABLE users ADD COLUMN security_question TEXT'); } catch {}
   try { db.exec('ALTER TABLE users ADD COLUMN security_answer TEXT'); } catch {}
+  try { db.exec('ALTER TABLE appointments ADD COLUMN is_emergency INTEGER DEFAULT 0'); } catch {}
+  try { db.exec('ALTER TABLE appointments ADD COLUMN token_number INTEGER DEFAULT 0'); } catch {}
 }
 
 initSchema();

@@ -407,6 +407,7 @@ function AdminPatients() {
 }
 
 function AdminAppointments() {
+  const { t } = useLanguage();
   const [appointments, setAppointments] = useState([]);
   const [pendingAction, setPendingAction] = useState(null);
   const { addToast } = useToast();
@@ -589,6 +590,7 @@ function AdminReports() {
 }
 
 function AdminLogs() {
+  const { t } = useLanguage();
   const [logs, setLogs] = useState([]);
   useEffect(() => { getAdminLogs().then(setLogs); }, []);
   return (
@@ -647,6 +649,7 @@ function AdminSettings() {
 }
 
 export default function AdminDashboard() {
+  const { t } = useLanguage();
   return (
     <DashboardLayout menuItems={menuItems} title={t('Admin Control Center')}>
       <Routes>

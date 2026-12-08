@@ -7,7 +7,7 @@ start "SMARTCARE Frontend" cmd /k "cd /d "%~dp0frontend" && npm.cmd run dev"
 
 echo.
 echo SMARTCARE is starting:
-echo   Backend:  http://localhost:5000
+echo   Backend:  ://localhost:http5000
 echo   Frontend: http://localhost:5173
 echo.
 pause

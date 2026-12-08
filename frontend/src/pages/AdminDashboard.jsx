@@ -426,12 +426,12 @@ function AdminAppointments() {
         <table className="w-full text-sm text-left">
           <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500">
             <tr>
-              <th className="p-3.5">Code</th>
-              <th className="p-3.5">Patient</th>
-              <th className="p-3.5">Doctor</th>
-              <th className="p-3.5">Date & Time</th>
-              <th className="p-3.5">Status</th>
-              <th className="p-3.5">Actions</th>
+              <th className="p-3.5">{t('Code')}</th>
+              <th className="p-3.5">{t('Patient')}</th>
+              <th className="p-3.5">{t('Doctor')}</th>
+              <th className="p-3.5">{t('Date & Time')}</th>
+              <th className="p-3.5">{t('Status')}</th>
+              <th className="p-3.5">{t('Actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -596,10 +596,10 @@ function AdminLogs() {
       <table className="w-full text-sm text-left">
         <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500">
           <tr>
-            <th className="p-3.5">Time</th>
-            <th className="p-3.5">User</th>
-            <th className="p-3.5">Action</th>
-            <th className="p-3.5">Details</th>
+            <th className="p-3.5">{t('Time')}</th>
+            <th className="p-3.5">{t('User')}</th>
+            <th className="p-3.5">{t('Action')}</th>
+            <th className="p-3.5">{t('Details')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -648,7 +648,7 @@ function AdminSettings() {
 
 export default function AdminDashboard() {
   return (
-    <DashboardLayout menuItems={menuItems} title="Admin Control Center">
+    <DashboardLayout menuItems={menuItems} title={t('Admin Control Center')}>
       <Routes>
         <Route path="/" element={<AdminOverview />} />
         <Route path="/doctors" element={<AdminDoctors />} />

@@ -639,7 +639,7 @@ function PatientPrescriptions() {
 
 export default function PatientDashboard() {
   return (
-    <DashboardLayout menuItems={menuItems} title="Patient Portal">
+    <DashboardLayout menuItems={menuItems} title={t('Patient Portal')}>
       <Routes>
         <Route path="/" element={<PatientOverview />} />
         <Route path="/book" element={<BookAppointment />} />

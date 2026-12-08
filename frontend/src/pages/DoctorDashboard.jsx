@@ -368,7 +368,7 @@ function DoctorAvailability() {
 
 export default function DoctorDashboard() {
   return (
-    <DashboardLayout menuItems={menuItems} title="Doctor Portal">
+    <DashboardLayout menuItems={menuItems} title={t('Doctor Portal')}>
       <Routes>
         <Route path="/" element={<DoctorOverview />} />
         <Route path="/appointments" element={<DoctorAppointments />} />
